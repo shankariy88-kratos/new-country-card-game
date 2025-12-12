@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Country Card Game - देश कार्ड गेम</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; width: 100%; }
+        .menu-screen, .intro-screen, .result-screen {
+            text-align: center;
+            color: white;
+        }
+        .game-title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .emoji-large { font-size: 5rem; margin: 20px 0; animation: bounce 2s infinite; }
+        .flags-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 30px 0;
+            font-size: 4rem;
+        }
+        .flag-item {
+            animation: flagRotate 3s ease-in-out infinite;
+            display: inline-block;
+        }
+        .flag-item:nth-child(1) { animation-delay: 0s; }
+        .flag-item:nth-child(2) { animation-delay: 0.2s; }
+        .flag-item:nth-child(3) { animation-delay: 0.4s; }
+        .flag-item:nth-child(4) { animation-delay: 0.6s; }
+        .flag-item:nth-child(5) { animation-delay: 0.8s; }
+        .flag-item:nth-child(6) { animation-delay: 1s; }
+        @keyframes flagRotate {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(10deg); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        .btn:active { transform: scale(0.95); }
+        .rules-box {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+            color: #333;
+        }
+        .rule-item {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .rule-emoji { font-size: 2rem; flex-shrink: 0; }
+        .score-bar {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .score-item { text-align: center; }
+        .score-label { font-size: 0.9rem; font-weight: bold; color: #667eea; }
+        .score-value { font-size: 1.8rem; font-weight: bold; }
+        .cards-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .card-wrapper { flex: 0 0 260px; }
+        .card-label {
+            text-align: center;
+            margin-bottom: 10px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+        .label-player { background: #10b981; color: white; }
+        .label-ai { background: #ef4444; color: white; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            padding: 15px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card.animate-win { animation: winBounce 0.6s; }
+        @keyframes winBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .card-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .country-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #333;
+        }
+        .card-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        .card-flag {
+            font-size: 6rem;
+            text-align: center;
+            margin: 15px 0;
+        }
+        .stats-container {
+            border-top: 2px solid #e5e7eb;
+            padding-top: 10px;
+            margin-top: auto;
+        }
+        .stat-btn {
+            width: 100%;
+            text-align: left;
+            padding: 10px;
+            margin: 5px 0;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        .stat-btn:hover:not(:disabled) { background: #eff6ff; }
+        .stat-btn.selected { background: #dbeafe; border: 1px solid #3b82f6; }
+        .stat-btn.win { background: #d1fae5; border: 1px solid #10b981; }
+        .stat-btn.lose { background: #fee2e2; border: 1px solid #ef4444; }
+        .stat-btn.tie { background: #fef3c7; border: 1px solid #f59e0b; }
+        .stat-btn:disabled { cursor: default; }
+        .stat-label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+        .stat-value { font-weight: bold; }
+        .stat-value.hidden { color: #9ca3af; }
+        .instruction {
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            margin: 10px 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .result-badge {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            z-index: 100;
+        }
+        .result-win { background: #10b981; color: white; animation: bounce 2s infinite; }
+        .result-lose { background: #ef4444; color: white; }
+        .result-tie { background: #f59e0b; color: white; }
+        .mute-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 10px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .mute-btn:hover { background: rgba(255,255,255,0.3); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <button id="muteBtn" class="mute-btn">🔊</button>
+    <div class="container">
+        <!-- Menu Screen -->
+        <div id="menuScreen" class="menu-screen">
+            <div class="flags-container">
+                <span class="flag-item">🇮🇳</span>
+                <span class="flag-item">🇺🇸</span>
+                <span class="flag-item">🇬🇧</span>
+                <span class="flag-item">🇯🇵</span>
+                <span class="flag-item">🇧🇷</span>
+                <span class="flag-item">🇦🇺</span>
+            </div>
+            <h1 class="game-title">Country Card Game</h1>
+            <p style="font-size: 1rem; margin: 10px 0; color: rgba(255,255,255,0.8); font-weight: 600;">
+                देश कार्ड गेम
+            </p>
+            <p style="font-size: 1.2rem; margin: 20px 0; color: rgba(255,255,255,0.9);">
+                दुनिया के देशों के बारे में खेलें और जानें!
+            </p>
+            <button class="btn" onclick="showIntro()">शुरू करें 🚀</button>
+        </div>
+
+        <!-- Intro Screen -->
+        <div id="introScreen" class="intro-screen hidden">
+            <div class="rules-box">
+                <h2 style="font-size: 2rem; margin-bottom: 20px; color: #667eea;">खेल के नियम 📜</h2>
+                <div style="text-align: center; font-size: 0.9rem; color: #999; margin-bottom: 15px; font-weight: 600;">Country Card Game</div>
+                <div class="rule-item">
+                    <div class="rule-emoji">🎯</div>
+                    <div><strong>लक्ष्य:</strong> Computer से ज़्यादा राउंड जीतें!</div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-emoji">🎴</div>
+                    <div><strong>कैसे खेलें:</strong> अपने कार्ड से एक स्टेट चुनें</div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-emoji">📊</div>
+                    <div><strong>स्टेट्स:</strong> जनसंख्या, पड़ोसी, GDP, शिखर, HDI (कम=बेहतर), क्षेत्रफल</div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-emoji">🏆</div>
+                    <div><strong>जीत:</strong> ज़्यादा value जीतती है (HDI में कम)</div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-emoji">🎮</div>
+                    <div><strong>राउंड्स:</strong> कुल 10 राउंड</div>
+                </div>
+                <button class="btn" style="margin-top: 20px; width: 100%;" onclick="startGame()">चलो शुरू करें! 🎮</button>
+            </div>
+        </div>
+
+        <!-- Playing Screen -->
+        <div id="playingScreen" class="hidden">
+            <div class="score-bar">
+                <div class="score-item">
+                    <div class="score-label">आप</div>
+                    <div class="score-value" style="color: #10b981;" id="playerScore">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">राउंड</div>
+                    <div class="score-value" style="color: #667eea;" id="roundDisplay">1/10</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Computer</div>
+                    <div class="score-value" style="color: #ef4444;" id="aiScore">0</div>
+                </div>
+            </div>
+
+            <div class="cards-container">
+                <div class="card-wrapper">
+                    <div style="text-align: center;">
+                        <span class="card-label label-player">आपका कार्ड</span>
+                    </div>
+                    <div class="card" id="playerCard"></div>
+                </div>
+                <div class="card-wrapper">
+                    <div style="text-align: center;">
+                        <span class="card-label label-ai">Computer का कार्ड</span>
+                    </div>
+                    <div class="card" id="aiCard"></div>
+                </div>
+            </div>
+
+            <div id="instruction" class="instruction">⬆️ एक स्टेट चुनें</div>
+            <div id="nextBtn" class="hidden" style="text-align: center; margin-top: 30px; margin-bottom: 20px;">
+                <button class="btn" onclick="nextRound()">अगला राउंड →</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="result-screen hidden">
+            <div class="rules-box">
+                <div class="emoji-large" id="resultEmoji">🏆</div>
+                <h2 style="font-size: 2.5rem; margin-bottom: 20px; color: #667eea;" id="resultTitle">बधाई हो!</h2>
+                <div style="font-size: 2rem; margin: 20px 0;">
+                    <span style="color: #10b981; font-weight: bold;" id="finalPlayerScore">0</span>
+                    <span style="margin: 0 10px;">-</span>
+                    <span style="color: #ef4444; font-weight: bold;" id="finalAiScore">0</span>
+                </div>
+                <button class="btn" style="width: 100%;" onclick="restartGame()">फिर से खेलें</button>
+            </div>
+        </div>
+
+        <!-- Result Badge -->
+        <div id="resultBadge" class="hidden"></div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            screen: 'menu',
+            playerScore: 0,
+            aiScore: 0,
+            currentRound: 0,
+            selectedStat: null,
+            roundResult: null,
+            isMuted: false,
+            deck: [],
+            deckIndex: 0,
+            playerCard: null,
+            aiCard: null
+        };
+
+        // Country Data (35 countries for variety)
+        const countries = [
+            {name:'भारत',capital:'नई दिल्ली',flag:'🇮🇳',continent:'एशिया',stats:{population:{v:140,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:7,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:3700,l:'GDP',d:'3.7 ट्रिलियन $',i:'💰'},peak:{v:8598,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:134,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:3287263,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'चीन',capital:'बीजिंग',flag:'🇨🇳',continent:'एशिया',stats:{population:{v:142,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:14,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:17800,l:'GDP',d:'17.8 ट्रिलियन $',i:'💰'},peak:{v:8849,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:75,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:9596961,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'USA',capital:'वाशिंगटन',flag:'🇺🇸',continent:'उत्तरी अमेरिका',stats:{population:{v:33,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:2,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:27400,l:'GDP',d:'27.4 ट्रिलियन $',i:'💰'},peak:{v:6190,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:21,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:9833517,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'ब्राज़ील',capital:'ब्रासीलिया',flag:'🇧🇷',continent:'दक्षिण अमेरिका',stats:{population:{v:21,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:10,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:2100,l:'GDP',d:'2.1 ट्रिलियन $',i:'💰'},peak:{v:2994,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:87,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:8515767,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'रूस',capital:'मॉस्को',flag:'🇷🇺',continent:'यूरोप',stats:{population:{v:14,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:14,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:2200,l:'GDP',d:'2.2 ट्रिलियन $',i:'💰'},peak:{v:5642,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:56,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:17098242,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'जापान',capital:'टोक्यो',flag:'🇯🇵',continent:'एशिया',stats:{population:{v:12,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:0,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:4200,l:'GDP',d:'4.2 ट्रिलियन $',i:'💰'},peak:{v:3776,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:24,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:377975,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'जर्मनी',capital:'बर्लिन',flag:'🇩🇪',continent:'यूरोप',stats:{population:{v:8,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:9,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:4400,l:'GDP',d:'4.4 ट्रिलियन $',i:'💰'},peak:{v:2962,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:9,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:357386,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'UK',capital:'लंदन',flag:'🇬🇧',continent:'यूरोप',stats:{population:{v:6.8,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:1,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:3300,l:'GDP',d:'3.3 ट्रिलियन $',i:'💰'},peak:{v:1345,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:18,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:242495,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'फ्रांस',capital:'पेरिस',flag:'🇫🇷',continent:'यूरोप',stats:{population:{v:6.7,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:8,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:3000,l:'GDP',d:'3.0 ट्रिलियन $',i:'💰'},peak:{v:4808,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:28,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:643801,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'कनाडा',capital:'ओटावा',flag:'🇨🇦',continent:'उत्तरी अमेरिका',stats:{population:{v:3.9,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:1,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:2100,l:'GDP',d:'2.1 ट्रिलियन $',i:'💰'},peak:{v:5959,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:15,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:9984670,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'ऑस्ट्रेलिया',capital:'कैनबरा',flag:'🇦🇺',continent:'ओशिनिया',stats:{population:{v:2.6,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:0,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:1700,l:'GDP',d:'1.7 ट्रिलियन $',i:'💰'},peak:{v:2228,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:10,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:7692024,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'मेक्सिको',capital:'मेक्सिको सिटी',flag:'🇲🇽',continent:'उत्तरी अमेरिका',stats:{population:{v:13,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:3,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:1700,l:'GDP',d:'1.7 ट्रिलियन $',i:'💰'},peak:{v:5636,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:77,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:1964375,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'इंडोनेशिया',capital:'जकार्ता',flag:'🇮🇩',continent:'एशिया',stats:{population:{v:27,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:3,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:1400,l:'GDP',d:'1.4 ट्रिलियन $',i:'💰'},peak:{v:4884,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:112,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:1904569,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'स्विट्ज़रलैंड',capital:'बर्न',flag:'🇨🇭',continent:'यूरोप',stats:{population:{v:0.87,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:5,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:900,l:'GDP',d:'900 बिलियन $',i:'💰'},peak:{v:4634,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:1,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:41285,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'पाकिस्तान',capital:'इस्लामाबाद',flag:'🇵🇰',continent:'एशिया',stats:{population:{v:23,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:4,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:375,l:'GDP',d:'375 बिलियन $',i:'💰'},peak:{v:8611,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:164,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:881913,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'दक्षिण अफ्रीका',capital:'केप टाउन',flag:'🇿🇦',continent:'अफ्रीका',stats:{population:{v:6,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:6,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:380,l:'GDP',d:'380 बिलियन $',i:'💰'},peak:{v:3450,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:109,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:1221037,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'थाईलैंड',capital:'बैंकॉक',flag:'🇹🇭',continent:'एशिया',stats:{population:{v:7,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:4,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:540,l:'GDP',d:'540 बिलियन $',i:'💰'},peak:{v:2565,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:66,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:513120,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'नेपाल',capital:'काठमांडू',flag:'🇳🇵',continent:'एशिया',stats:{population:{v:3,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:2,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:40,l:'GDP',d:'40 बिलियन $',i:'💰'},peak:{v:8849,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:146,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:147516,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'UAE',capital:'अबू धाबी',flag:'🇦🇪',continent:'एशिया',stats:{population:{v:1,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:2,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:500,l:'GDP',d:'500 बिलियन $',i:'💰'},peak:{v:1910,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:26,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:83600,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}},
+            {name:'नॉर्वे',capital:'ओस्लो',flag:'🇳🇴',continent:'यूरोप',stats:{population:{v:0.55,l:'जनसंख्या',u:'करोड़',i:'👥'},neighbors:{v:3,l:'पड़ोसी देश',u:'',i:'🔄'},gdp:{v:546,l:'GDP',d:'546 बिलियन $',i:'💰'},peak:{v:2469,l:'सर्वोच्च शिखर',u:'मीटर',i:'⛰️'},hdi:{v:2,l:'HDI रैंक',u:'',i:'🏆',lb:true},size:{v:385207,l:'क्षेत्रफल',u:'वर्ग किमी',i:'📏'}}}
+        ];
+
+        // Utility Functions
+        function formatNumber(num) {
+            if (num >= 10000000) return `${(num / 10000000).toFixed(1)} करोड़`;
+            if (num >= 100000) return `${(num / 100000).toFixed(1)} लाख`;
+            return num.toLocaleString('en-IN');
+        }
+
+        function formatStatValue(stat) {
+            if (stat.l === 'क्षेत्रफल') return formatNumber(stat.v) + ' ' + stat.u;
+            if (stat.l === 'सर्वोच्च शिखर') return stat.v.toLocaleString('en-IN') + ' ' + stat.u;
+            if (stat.l === 'GDP') return stat.d;
+            return `${stat.v} ${stat.u}`;
+        }
+
+        function playSound(type) {
+            if (gameState.isMuted) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                if (type === 'win') {
+                    osc.frequency.value = 800;
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.3);
+                } else if (type === 'lose') {
+                    osc.frequency.value = 200;
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                } else if (type === 'click') {
+                    osc.frequency.value = 400;
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.1);
+                }
+            } catch(e) {}
+        }
+
+        function shuffleDeck(arr) {
+            const shuffled = [...arr];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Screen Management
+        function showScreen(screen) {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('introScreen').classList.add('hidden');
+            document.getElementById('playingScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById(screen + 'Screen').classList.remove('hidden');
+        }
+
+        function showIntro() {
+            playSound('click');
+            showScreen('intro');
+        }
+
+        function startGame() {
+            playSound('click');
+            gameState.deck = shuffleDeck(countries);
+            gameState.deckIndex = 2;
+            gameState.playerScore = 0;
+            gameState.aiScore = 0;
+            gameState.currentRound = 0;
+            gameState.selectedStat = null;
+            gameState.roundResult = null;
+            dealCards();
+            updateUI();
+            showScreen('playing');
+        }
+
+        function dealCards() {
+            if (gameState.deckIndex + 2 >= gameState.deck.length) {
+                gameState.deck = shuffleDeck(countries);
+                gameState.deckIndex = 0;
+            }
+            gameState.playerCard = gameState.deck[gameState.deckIndex];
+            gameState.aiCard = gameState.deck[gameState.deckIndex + 1];
+            gameState.deckIndex += 2;
+            gameState.selectedStat = null;
+            gameState.roundResult = null;
+            renderCards();
+        }
+
+        function renderCards() {
+            // Player Card
+            const playerCardEl = document.getElementById('playerCard');
+            playerCardEl.innerHTML = `
+                <div class="card-header">
+                    <div class="country-name">${gameState.playerCard.name}</div>
+                    <div class="card-info">
+                        <div><span style="color: #9ca3af;">राजधानी:</span> ${gameState.playerCard.capital}</div>
+                        <div><span style="color: #9ca3af;">महाद्वीप:</span> ${gameState.playerCard.continent}</div>
+                    </div>
+                </div>
+                <div class="card-flag">${gameState.playerCard.flag}</div>
+                <div class="stats-container" id="playerStats"></div>
+            `;
+
+            // AI Card
+            const aiCardEl = document.getElementById('aiCard');
+            aiCardEl.innerHTML = `
+                <div class="card-header">
+                    <div class="country-name">${gameState.aiCard.name}</div>
+                    <div class="card-info">
+                        <div><span style="color: #9ca3af;">राजधानी:</span> ${gameState.aiCard.capital}</div>
+                        <div><span style="color: #9ca3af;">महाद्वीप:</span> ${gameState.aiCard.continent}</div>
+                    </div>
+                </div>
+                <div class="card-flag">${gameState.aiCard.flag}</div>
+                <div class="stats-container" id="aiStats"></div>
+            `;
+
+            // Render Stats
+            renderStats();
+        }
+
+        function renderStats() {
+            const playerStatsEl = document.getElementById('playerStats');
+            const aiStatsEl = document.getElementById('aiStats');
+            
+            playerStatsEl.innerHTML = '';
+            aiStatsEl.innerHTML = '';
+
+            Object.keys(gameState.playerCard.stats).forEach(key => {
+                const pStat = gameState.playerCard.stats[key];
+                const aStat = gameState.aiCard.stats[key];
+                
+                // Player stat button
+                const pBtn = document.createElement('button');
+                pBtn.className = 'stat-btn';
+                if (gameState.selectedStat === key) pBtn.className += ' selected';
+                if (gameState.roundResult) {
+                    if (gameState.roundResult[key] === 'win') pBtn.className += ' win';
+                    else if (gameState.roundResult[key] === 'lose') pBtn.className += ' lose';
+                    else if (gameState.roundResult[key] === 'tie') pBtn.className += ' tie';
+                }
+                pBtn.onclick = () => selectStat(key);
+                pBtn.disabled = gameState.selectedStat !== null;
+                pBtn.innerHTML = `
+                    <div class="stat-label"><span>${pStat.i}</span><span>${pStat.l}</span></div>
+                    <div class="stat-value">${formatStatValue(pStat)}</div>
+                `;
+                playerStatsEl.appendChild(pBtn);
+
+                // AI stat button
+                const aBtn = document.createElement('button');
+                aBtn.className = 'stat-btn';
+                if (gameState.selectedStat === key) aBtn.className += ' selected';
+                if (gameState.roundResult) {
+                    if (gameState.roundResult[key] === 'lose') aBtn.className += ' win';
+                    else if (gameState.roundResult[key] === 'win') aBtn.className += ' lose';
+                    else if (gameState.roundResult[key] === 'tie') aBtn.className += ' tie';
+                }
+                aBtn.disabled = true;
+                const revealed = gameState.selectedStat === key;
+                aBtn.innerHTML = `
+                    <div class="stat-label"><span>${aStat.i}</span><span>${aStat.l}</span></div>
+                    <div class="stat-value ${!revealed && !gameState.roundResult ? 'hidden' : ''}">${revealed || gameState.roundResult ? formatStatValue(aStat) : '???'}</div>
+                `;
+                aiStatsEl.appendChild(aBtn);
+            });
+        }
+
+        function selectStat(statKey) {
+            if (gameState.selectedStat) return;
+            playSound('click');
+            gameState.selectedStat = statKey;
+            renderStats();
+            document.getElementById('instruction').classList.add('hidden');
+            setTimeout(() => compareCards(statKey), 1000);
+        }
+
+        function compareCards(statKey) {
+            const pVal = gameState.playerCard.stats[statKey].v;
+            const aVal = gameState.aiCard.stats[statKey].v;
+            const isLowerBetter = gameState.playerCard.stats[statKey].lb || false;
+
+            gameState.roundResult = {};
+            let winner = null;
+
+            Object.keys(gameState.playerCard.stats).forEach(key => {
+                if (key === statKey) {
+                    let result;
+                    if (isLowerBetter) {
+                        if (pVal < aVal) result = 'win';
+                        else if (pVal > aVal) result = 'lose';
+                        else result = 'tie';
+                    } else {
+                        if (pVal > aVal) result = 'win';
+                        else if (pVal < aVal) result = 'lose';
+                        else result = 'tie';
+                    }
+                    gameState.roundResult[key] = result;
+                    winner = result;
+                }
+            });
+
+            if (winner === 'win') {
+                gameState.playerScore++;
+                playSound('win');
+                document.getElementById('playerCard').classList.add('animate-win');
+                setTimeout(() => document.getElementById('playerCard').classList.remove('animate-win'), 600);
+                showResultBadge('🎉 आप जीते!', 'result-win');
+            } else if (winner === 'lose') {
+                gameState.aiScore++;
+                playSound('lose');
+                showResultBadge('😔 Computer जीता', 'result-lose');
+            } else {
+                showResultBadge('🤝 बराबरी', 'result-tie');
+            }
+
+            renderStats();
+            updateUI();
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        function showResultBadge(text, className) {
+            const badge = document.getElementById('resultBadge');
+            badge.textContent = text;
+            badge.className = 'result-badge ' + className;
+            badge.classList.remove('hidden');
+            
+            // Auto-hide after 2 seconds
+            setTimeout(() => {
+                badge.classList.add('hidden');
+            }, 2000);
+        }
+
+        function nextRound() {
+            playSound('click');
+            document.getElementById('resultBadge').classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('instruction').classList.remove('hidden');
+            
+            gameState.currentRound++;
+            if (gameState.currentRound >= 10) {
+                showResult();
+            } else {
+                dealCards();
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('playerScore').textContent = gameState.playerScore;
+            document.getElementById('aiScore').textContent = gameState.aiScore;
+            document.getElementById('roundDisplay').textContent = `${gameState.currentRound + 1}/10`;
+        }
+
+        function showResult() {
+            showScreen('result');
+            const emoji = gameState.playerScore > gameState.aiScore ? '🏆' : 
+                         gameState.playerScore < gameState.aiScore ? '😔' : '🤝';
+            const title = gameState.playerScore > gameState.aiScore ? 'बधाई हो! आप जीते!' :
+                         gameState.playerScore < gameState.aiScore ? 'Computer जीत गया' : 'बराबरी!';
+            
+            document.getElementById('resultEmoji').textContent = emoji;
+            document.getElementById('resultTitle').textContent = title;
+            document.getElementById('finalPlayerScore').textContent = gameState.playerScore;
+            document.getElementById('finalAiScore').textContent = gameState.aiScore;
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        // Mute Button
+        document.getElementById('muteBtn').onclick = function() {
+            gameState.isMuted = !gameState.isMuted;
+            this.textContent = gameState.isMuted ? '🔇' : '🔊';
+        };
+    </script>
+</body>
+</html>
